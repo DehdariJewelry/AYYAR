@@ -1,0 +1,6 @@
+{
+  "name": "محاسبه‌گر طلای آبشده ۷۵۰",
+  "description": "اپ سریع و ساده برای محاسبه وزن معادل عیار ۷۵۰ طلای آبشده با ورود سریع داده‌ها از طریق کلید Enter.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
