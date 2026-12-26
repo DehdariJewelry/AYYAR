@@ -4,6 +4,7 @@ import {
   Check,
   Copy,
   Download,
+  ImageDown,
   Printer,
   RotateCcw,
   Trash2,
@@ -19,6 +20,7 @@ import {
   formatPersianDate,
   summarizePieces,
 } from './utils/gold';
+import { generateReceiptPngBlob } from './utils/exportPng';
 
 const STORAGE_PIECES_KEY = 'abshodeh_750_pieces_v1';
 const STORAGE_PRECISION_KEY = 'abshodeh_750_precision_v1';
@@ -76,6 +78,7 @@ export default function App() {
   const [undoSnapshot, setUndoSnapshot] = useState<UndoSnapshot | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [exportingPng, setExportingPng] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   const weightInputRef = useRef<HTMLInputElement | null>(null);
@@ -261,6 +264,28 @@ export default function App() {
     showToast('فایل اکسل (CSV) دانلود شد.');
   }, [pieces, precision, showToast, summary]);
 
+  const handleDownloadPng = useCallback(async () => {
+    if (pieces.length === 0 || exportingPng) return;
+    setExportingPng(true);
+    try {
+      const blob = await generateReceiptPngBlob(pieces, summary, precision);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      link.download = `abshodeh-750-${dateStamp}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('تصویر PNG دانلود شد.');
+    } catch {
+      showToast('ساخت تصویر PNG ناموفق بود. لطفاً دوباره تلاش کنید.');
+    } finally {
+      setExportingPng(false);
+    }
+  }, [exportingPng, pieces, precision, showToast, summary]);
+
   const handlePrint = useCallback(() => {
     window.print();
   }, []);
@@ -303,6 +328,15 @@ export default function App() {
             >
               <Download className="w-4 h-4" aria-hidden="true" />
               <span>خروجی اکسل</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadPng}
+              disabled={pieces.length === 0 || exportingPng}
+              className="inline-flex items-center gap-1.5 hover:text-[#18181B] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ImageDown className="w-4 h-4" aria-hidden="true" />
+              <span>{exportingPng ? 'در حال ساخت…' : 'خروجی PNG'}</span>
             </button>
             <button
               type="button"
@@ -448,11 +482,11 @@ export default function App() {
 
         {/* Mobile Quick Export Bar */}
         {pieces.length > 0 ? (
-          <div className="no-print sm:hidden grid grid-cols-3 gap-2 pt-1">
+          <div className="no-print sm:hidden grid grid-cols-4 gap-2 pt-1">
             <button
               type="button"
               onClick={handleCopySummary}
-              className="h-10 rounded-lg bg-white border border-[#E5E3DC] text-xs font-medium text-[#18181B] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="h-10 rounded-lg bg-white border border-[#E5E3DC] text-xs font-medium text-[#18181B] inline-flex items-center justify-center gap-1 cursor-pointer"
             >
               {copied ? (
                 <Check className="w-3.5 h-3.5 text-[#166534]" aria-hidden="true" />
@@ -464,15 +498,24 @@ export default function App() {
             <button
               type="button"
               onClick={handleDownloadCsv}
-              className="h-10 rounded-lg bg-white border border-[#E5E3DC] text-xs font-medium text-[#18181B] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="h-10 rounded-lg bg-white border border-[#E5E3DC] text-xs font-medium text-[#18181B] inline-flex items-center justify-center gap-1 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" aria-hidden="true" />
               <span>اکسل</span>
             </button>
             <button
               type="button"
+              onClick={handleDownloadPng}
+              disabled={exportingPng}
+              className="h-10 rounded-lg bg-white border border-[#E5E3DC] text-xs font-medium text-[#18181B] disabled:opacity-50 inline-flex items-center justify-center gap-1 cursor-pointer"
+            >
+              <ImageDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>PNG</span>
+            </button>
+            <button
+              type="button"
               onClick={handlePrint}
-              className="h-10 rounded-lg bg-white border border-[#E5E3DC] text-xs font-medium text-[#18181B] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="h-10 rounded-lg bg-white border border-[#E5E3DC] text-xs font-medium text-[#18181B] inline-flex items-center justify-center gap-1 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               <span>چاپ</span>
